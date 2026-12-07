@@ -236,8 +236,8 @@ just check                          # перевірки нормоконтро�
 ## Участь
 
 Знайшли розбіжність з методичкою чи зауваження нормоконтролю, якого клас не враховує, —
-відкрийте issue або PR. Перед PR запустіть `just test` і `python3 -m unittest discover -s tests`
-(тести `check.py`, TeX не потрібен).
+відкрийте issue або PR. Як збирати й тестувати — у [CONTRIBUTING](.github/CONTRIBUTING.md);
+у проєкті діє [кодекс поведінки](.github/CODE_OF_CONDUCT.md).
 
 ## Автори
 

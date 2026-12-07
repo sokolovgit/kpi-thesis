@@ -1,0 +1,53 @@
+name: Помилка
+description: Не збирається, падає рецепт just чи check.py, клас поводиться не так, як описано
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Можна писати українською або англійською.
+  - type: textarea
+    id: what
+    attributes:
+      label: Що сталося
+      description: Що робили, що очікували і що вийшло натомість. Вивід помилки — повністю.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Як відтворити
+      description: Команди або мінімальний фрагмент `.tex`, на якому видно помилку.
+      render: tex
+  - type: dropdown
+    id: install
+    attributes:
+      label: Як встановлено клас
+      options:
+        - клон репозиторію + just install
+        - TeX Live / MiKTeX (з CTAN)
+        - Overleaf (zip з релізу)
+        - плагін або скіл Claude Code / OpenCode
+        - інше
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версія класу
+      description: "Рядок `kpi-thesis.cls ... vX.Y.Z` з `.log` (або вивід `git describe --tags` у клоні)."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Середовище
+      description: ОС, термінал (Git Bash, WSL, ...), дистрибутив TeX і рік, версія just, якщо стосується.
+      placeholder: Windows 11, Git Bash, MiKTeX 24.1, just 1.40
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Фрагмент .log
+      description: Рядки з `!` і кілька рядків після них.
+      render: text

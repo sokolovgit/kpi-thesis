@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Документація
+    url: https://github.com/sokolovgit/kpi-thesis#readme
+    about: Встановлення, використання, обмеження. Повний опис команд — у kpi-thesis-doc.pdf на CTAN.
+  - name: Вразливість
+    url: https://github.com/sokolovgit/kpi-thesis/security/advisories/new
+    about: Повідомте приватно, не відкритим issue.
