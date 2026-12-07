@@ -1,0 +1,28 @@
+name: Розбіжність з вимогами
+description: Оформлення не відповідає методичці кафедри, ДСТУ чи зауваженню нормоконтролю
+labels: [requirements]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що не так
+      description: Що робить клас (або чого не помічає check.py) і як має бути.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Звідки вимога
+      description: Документ, редакція й пункт (методичка кафедри, ДСТУ 3008:2015, ДСТУ 8302:2015, ...) або зауваження нормоконтролера дослівно.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Як виглядає зараз
+      description: Скриншот сторінки PDF, фрагмент `.tex` або вивід `just check`.
+  - type: input
+    id: version
+    attributes:
+      label: Версія класу
+      description: "Рядок `kpi-thesis.cls ... vX.Y.Z` з `.log`."
