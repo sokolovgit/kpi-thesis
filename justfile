@@ -19,7 +19,7 @@ install:
         # Git Bash's ln -s copies; a junction needs no admin rights and follows git pull.
         # rmdir drops a junction without touching its target.
         [ -e "$dest" ] && { cmd //c rmdir "$(cygpath -w "$dest")" 2>/dev/null || rm -rf "$dest"; }
-        if ! cmd //c mklink /J "$(cygpath -w "$dest")" "$(cygpath -w "{{ROOT}}/tex")" >/dev/null; then
+        if ! cmd //c mklink //J "$(cygpath -w "$dest")" "$(cygpath -w "{{ROOT}}/tex")" >/dev/null; then
           cp -R "{{ROOT}}/tex" "$dest"
           echo "{{ROOT}}" > "$dest/.repo"
           echo "junction failed, class copied: rerun 'just install' after every git pull"
