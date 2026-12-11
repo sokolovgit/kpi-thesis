@@ -1,0 +1,18 @@
+% just test: declaration = true drops «Засвідчую…» from the title and adds the declaration page.
+\documentclass{kpi-thesis}
+\usepackage{kpi-thesis-titles}
+\kpiset{
+  title       = {Тема дипломного проєкту},
+  group       = {ІП-XX},
+  gender      = {f},
+  student     = {Прізвище Ім'я По батькові},
+  advisor     = {посада, науковий ступінь, вчене звання, Прізвище І. П.},
+  consultant  = {посада, Прізвище Ім'я По батькові},
+  reviewer    = {посада, науковий ступінь, вчене звання, Прізвище І. П.},
+  year        = {2027},
+  declaration = true,
+  ai-use      = {Допоміжне: редагування тексту й перевірка граматики. Змістовне: допомога з налагодженням коду модуля імпорту даних (розділ 3).},
+}
+\begin{document}
+\kpiDiplomaTitle
+\end{document}

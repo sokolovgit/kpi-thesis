@@ -65,7 +65,9 @@ class CheckTest(unittest.TestCase):
         self.assertIn("на рисунок «fig:x» немає посилання", out)
 
     def test_figure_range_counts_as_reference(self):
-        body = "".join(rf"\begin{{figure}}\label{{fig:{i}}}\end{{figure}}" for i in range(3))
+        body = "".join(
+            rf"\begin{{figure}}\label{{fig:{i}}}\end{{figure}}" for i in range(3)
+        )
         code, out = run(doc(body + r"Рисунки \ref{fig:0}--\ref{fig:2}."))
         self.assertNotIn("немає посилання", out)
 
@@ -116,7 +118,9 @@ class CheckTest(unittest.TestCase):
         self.assertIn("«4 000»", out)
         self.assertIn("«25000»", out)
         self.assertNotIn("1 000 000", out)
-        code, out = run(doc("Було 4000 прогонів, 25~000 подій, шифр 045440, частка 0,12345."))
+        code, out = run(
+            doc("Було 4000 прогонів, 25~000 подій, шифр 045440, частка 0,12345.")
+        )
         self.assertNotIn("розряди", out)
         self.assertNotIn("чотирицифрове", out)
 
@@ -134,13 +138,17 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("на формулу «eq:a»", out)
         code, out = run(
-            doc("\\begin{equation}\\label{eq:a} x = 1 \\end{equation} За~\\eqref{eq:a}.")
+            doc(
+                "\\begin{equation}\\label{eq:a} x = 1 \\end{equation} За~\\eqref{eq:a}."
+            )
         )
         self.assertNotIn("eq:a", out)
 
     def test_mention_order(self):
         figs = r"\begin{figure}\label{fig:a}\end{figure}\begin{figure}\label{fig:b}\end{figure}"
-        code, out = run(doc(r"Див. рисунок~\ref{fig:b}, потім рисунок~\ref{fig:a}." + figs))
+        code, out = run(
+            doc(r"Див. рисунок~\ref{fig:b}, потім рисунок~\ref{fig:a}." + figs)
+        )
         self.assertIn("згадано раніше за попередню", out)
         app = r"\appendices\appendix{X}" + figs + r"Рисунки~\ref{fig:b} і~\ref{fig:a}."
         code, out = run(doc(app))
@@ -161,17 +169,26 @@ class CheckTest(unittest.TestCase):
         self.assertNotIn("дужк", out)
         code, out = run(doc("Стани (помінялися лише $(0, 1)$ і $(1, 0)$) далі."))
         self.assertIn("дужки в дужках", out)
-        code, out = run(doc("\\begin{equation}\n f(g(x)) \\\\[2pt]\n\\end{equation}\nТекст (тут)."))
+        code, out = run(
+            doc("\\begin{equation}\n f(g(x)) \\\\[2pt]\n\\end{equation}\nТекст (тут).")
+        )
         self.assertNotIn("дужки в дужках", out)
 
 
 class BiblatexTest(unittest.TestCase):
     BIBFILE = "@book{a,\n  title = {Перше},\n}\n@online{b,\n  title = {Друге},\n}\n"
 
-    def files(self, body, preamble="\\kpisetup{bibliography=biblatex, bib-resource=sources.bib}\n"):
+    def files(
+        self,
+        body,
+        preamble="\\kpisetup{bibliography=biblatex, bib-resource=sources.bib}\n",
+    ):
         return {
-            "main.tex": "\\documentclass{kpi-thesis}\n" + preamble + "\\begin{document}\n"
-            + body + "\n\\printbibliography\n\\end{document}\n",
+            "main.tex": "\\documentclass{kpi-thesis}\n"
+            + preamble
+            + "\\begin{document}\n"
+            + body
+            + "\n\\printbibliography\n\\end{document}\n",
             "sources.bib": self.BIBFILE,
         }
 
@@ -189,7 +206,12 @@ class BiblatexTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
     def test_addbibresource_is_read(self):
-        code, out = run(self.files(r"\cite{a}", "\\kpisetup{bibliography=biblatex}\n\\addbibresource{sources.bib}\n"))
+        code, out = run(
+            self.files(
+                r"\cite{a}",
+                "\\kpisetup{bibliography=biblatex}\n\\addbibresource{sources.bib}\n",
+            )
+        )
         self.assertEqual(code, 0, out)
 
     def test_no_resource_is_error(self):
@@ -200,7 +222,11 @@ class BiblatexTest(unittest.TestCase):
     def test_alphabetical_thebibliography(self):
         bib = "\n\\begin{thebibliography}{9}\n\\bibitem{a} Шевченко Т. Кобзар.\n\\bibitem{b} Андрухович Ю. Рекреації.\n\\end{thebibliography}\n"
         files = doc(r"\cite{a} \cite{b}" + bib)
-        files["main.tex"] = files["main.tex"].replace("}\n\\begin{document}", "}\n\\kpisetup{sources=alphabetical}\n\\begin{document}", 1)
+        files["main.tex"] = files["main.tex"].replace(
+            "}\n\\begin{document}",
+            "}\n\\kpisetup{sources=alphabetical}\n\\begin{document}",
+            1,
+        )
         code, out = run(files)
         self.assertEqual(code, 1)
         self.assertIn("не за алфавітом", out)
@@ -212,7 +238,10 @@ class BiblatexTest(unittest.TestCase):
         self.assertNotIn("\\cite{b}", out)
 
     def test_several_bib_resources(self):
-        files = self.files(r"\cite{a} \cite{c}", "\\kpisetup{bibliography=biblatex, bib-resource={sources.bib,more.bib}}\n")
+        files = self.files(
+            r"\cite{a} \cite{c}",
+            "\\kpisetup{bibliography=biblatex, bib-resource={sources.bib,more.bib}}\n",
+        )
         files["more.bib"] = "@book(c,\n  title = {Третє},\n)\n"
         code, out = run(files)
         self.assertEqual(code, 0, out)
@@ -240,7 +269,11 @@ class BiblatexTest(unittest.TestCase):
     def test_alphabetical_thebibliography_multiline_items(self):
         bib = "\n\\begin{thebibliography}{9}\n\\bibitem{a}\nШевченко Т. Кобзар.\n\\bibitem{b}\nАндрухович Ю. Рекреації.\n\\end{thebibliography}\n"
         files = doc(r"\cite{a} \cite{b}" + bib)
-        files["main.tex"] = files["main.tex"].replace("}\n\\begin{document}", "}\n\\kpisetup{sources=alphabetical}\n\\begin{document}", 1)
+        files["main.tex"] = files["main.tex"].replace(
+            "}\n\\begin{document}",
+            "}\n\\kpisetup{sources=alphabetical}\n\\begin{document}",
+            1,
+        )
         code, out = run(files)
         self.assertIn("не за алфавітом", out)
 
@@ -282,8 +315,41 @@ class PdfChecksTest(unittest.TestCase):
         code, out = self.run_pdf(pages)
         self.assertNotIn("раніше за першу згадку", out)
 
+    def test_title_with_declaration_has_seven_pages(self):
+        pages = [
+            "Дипломний проєкт",
+            "Декларація про дотримання академічної доброчесності",
+            "ЗАВДАННЯ",
+            "текст",
+            "АНОТАЦІЯ",
+            "ABSTRACT",
+            "Відомість",
+        ]
+        code, out = self.run_pdf(pages)
+        self.assertNotIn("сторінок: 7", out)
+
+    def test_title_without_declaration_has_six_pages(self):
+        pages = [
+            "Дипломний проєкт",
+            "ЗАВДАННЯ",
+            "текст",
+            "АНОТАЦІЯ",
+            "ABSTRACT",
+            "Відомість",
+            "зайва",
+        ]
+        code, out = self.run_pdf(pages)
+        self.assertIn("сторінок: 7, очікується 6", out)
+
     def test_short_page_before_section(self):
-        pages = ["ЗМІСТ", "1 АНАЛІЗ\nтекст", "      7\nостанній рядок висновків", "2 ПРОЄКТУВАННЯ\nтекст", "Рисунок 2.1 – Схема", "3 РЕАЛІЗАЦІЯ"]
+        pages = [
+            "ЗМІСТ",
+            "1 АНАЛІЗ\nтекст",
+            "      7\nостанній рядок висновків",
+            "2 ПРОЄКТУВАННЯ\nтекст",
+            "Рисунок 2.1 – Схема",
+            "3 РЕАЛІЗАЦІЯ",
+        ]
         code, out = self.run_pdf(pages)
         self.assertIn("с. 3: перед новим розділом лише 1", out)
         self.assertNotIn("с. 5", out)
@@ -313,7 +379,9 @@ if __name__ == "__main__":
 
 class MoreChecksTest(unittest.TestCase):
     def test_heading_with_period(self):
-        code, out = run(doc(r"\section{Аналіз предметної області.}" "\n" r"\subsection{Огляд}"))
+        code, out = run(
+            doc(r"\section{Аналіз предметної області.}" "\n" r"\subsection{Огляд}")
+        )
         self.assertEqual(code, 1)
         self.assertIn("«Аналіз предметної області.» з крапкою", out)
         self.assertNotIn("«Огляд»", out)
@@ -371,9 +439,15 @@ class MoreChecksTest(unittest.TestCase):
         self.assertNotIn("довший за сторінку", out)
 
     def test_heading_edge_cases(self):
-        code, out = run(doc("\\section{Методи, алгоритми і т. д.}\n\\subsection{Довгий заголовок,\n що переходить на рядок.}"))
+        code, out = run(
+            doc(
+                "\\section{Методи, алгоритми і т. д.}\n\\subsection{Довгий заголовок,\n що переходить на рядок.}"
+            )
+        )
         self.assertNotIn("т. д.» з крапкою", out)
-        self.assertIn("що переходить на рядок.» з крапкою в кінці (Д 7.1.21, М §6.2)", out)
+        self.assertIn(
+            "що переходить на рядок.» з крапкою в кінці (Д 7.1.21, М §6.2)", out
+        )
 
     def test_sources_edge_cases(self):
         bib = (
@@ -406,7 +480,9 @@ class MoreChecksTest(unittest.TestCase):
 
     def test_footnotes_per_page(self):
         files = doc("Текст.")
-        files["build/main.aux"] = "\\relax\n" + "\\kpi@footnote{3}\n" * 5 + "\\kpi@footnote{4}\n" * 4
+        files["build/main.aux"] = (
+            "\\relax\n" + "\\kpi@footnote{3}\n" * 5 + "\\kpi@footnote{4}\n" * 4
+        )
         code, out = run(files)
         self.assertIn("с. 3 PDF: виносок 5", out)
         self.assertNotIn("с. 4:", out)
@@ -420,7 +496,9 @@ class MoreChecksTest(unittest.TestCase):
         graphics = "\\documentclass{kpi-thesis}\n\\begin{document}\n\\graphicsSheet{ССВ}{a}{b}\n\\diagramPage{ПЛК}{c}{d.png}\n\\end{document}\n"
         files = {"meta.tex": meta, "graphics/graphics.tex": graphics}
         for name in ("title", "explanatory-note"):
-            files[f"{name}/{name}.tex"] = "\\documentclass{kpi-thesis}\n\\input{../meta.tex}\n\\begin{document}\nОгляд подібних систем.\n\\end{document}\n"
+            files[f"{name}/{name}.tex"] = (
+                "\\documentclass{kpi-thesis}\n\\input{../meta.tex}\n\\begin{document}\nОгляд подібних систем.\n\\end{document}\n"
+            )
         code, out = run(files)
         self.assertIn("немає документа specification/specification.tex", out)
         self.assertNotIn("немає документа title/", out)
@@ -435,9 +513,15 @@ class MoreChecksTest(unittest.TestCase):
 
 class UnresolvedPdfTest(PdfChecksTest):
     def test_question_marks_in_pdf(self):
-        code, out = self.run_pdf(["Вступ", "на рисунку ?? видно", "Кінець (таблиця ??)"], "\\documentclass{kpi-thesis}\n\\begin{document}\nx\n\\end{document}\n")
+        code, out = self.run_pdf(
+            ["Вступ", "на рисунку ?? видно", "Кінець (таблиця ??)"],
+            "\\documentclass{kpi-thesis}\n\\begin{document}\nx\n\\end{document}\n",
+        )
         self.assertIn("«??» у PDF, с. 2, 3:", out)
 
     def test_null_coalescing_is_not_unresolved(self):
-        code, out = self.run_pdf(["const x = y ?? 0; z ??= 1"], "\\documentclass{kpi-thesis}\n\\begin{document}\nx\n\\end{document}\n")
+        code, out = self.run_pdf(
+            ["const x = y ?? 0; z ??= 1"],
+            "\\documentclass{kpi-thesis}\n\\begin{document}\nx\n\\end{document}\n",
+        )
         self.assertNotIn("«??»", out)

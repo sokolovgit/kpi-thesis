@@ -2,7 +2,7 @@
 % the uploader's email is filled in then and never stored here. Before an upload: bump
 % \version, write the announcement (what changed) and the note.
 \pkg{kpi-thesis}
-\version{2.1.2 2026-11-24}
+\version{2.2.0 2026-12-11}
 \author{Oleksandr Sokolov}
 \uploader{Oleksandr Sokolov}
 \email{}
@@ -28,6 +28,12 @@ The class needs LuaLaTeX. It uses Times New Roman and Courier New, required by t
 and falls back to TeX Gyre Termes and Cursor where they are missing. The documentation is
 in Ukrainian.
 \end{description}
-\begin{announcement}\end{announcement}
+\begin{announcement}
+Version 2.2.0 adds the declaration of academic integrity from the KPI recommendations on
+qualification works (revised 2026-10-01). With declaration=true the diploma title page is
+followed by the declaration, including the student's statement on the use of AI tools
+(key ai-use), and the old plagiarism statement is dropped from the title page. The
+declaration is off by default.
+\end{announcement}
 \begin{note}\end{note}
 \file{../kpi-thesis.zip}

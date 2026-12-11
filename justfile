@@ -84,6 +84,18 @@ test:
         || { echo "kpitable: немає «Продовження таблиці 1.1» на другій сторінці"; exit 1; }
       echo "kpitable: продовження на наступній сторінці є"
     fi
+    mkdir -p "$tmp/decl"
+    latexmk -lualatex -silent -outdir="$tmp/decl" "{{ROOT}}/tests/tex/declaration.tex" >/dev/null 2>&1 \
+      || { grep -m5 -A3 '^!' "$tmp/decl/declaration.log"; echo "declaration: збірка впала"; exit 1; }
+    if command -v pdftotext >/dev/null; then
+      d="$tmp/decl/declaration.pdf"
+      [ "$(pdfinfo "$d" | awk '/^Pages:/{print $2}')" = 2 ] || { echo "declaration: декларація не вмістилася на одну сторінку"; exit 1; }
+      ! pdftotext -f 1 -l 1 "$d" - | grep -q "Засвідчую" || { echo "declaration: на титулі лишилося «Засвідчую»"; exit 1; }
+      pdftotext -f 2 -l 2 "$d" - | grep -q "Декларація про дотримання академічної доброчесності" \
+        || { echo "declaration: немає сторінки декларації"; exit 1; }
+      pdftotext -f 2 -l 2 "$d" - | grep -q "дотримувалась" || { echo "declaration: форма за статтю (gender = f)"; exit 1; }
+      echo "declaration: титул без «Засвідчую», декларація на одній сторінці"
+    fi
     mkdir -p "$tmp/fn"
     perl -e 'alarm 300; exec @ARGV' latexmk -lualatex -silent -cd -outdir="$tmp/fn" "{{ROOT}}/tests/tex/footnotes.tex" >/dev/null 2>&1 \
       || { echo "footnotes: збірка впала або зависла (виноска в заголовку)"; exit 1; }
