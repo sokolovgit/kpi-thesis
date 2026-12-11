@@ -80,7 +80,8 @@ test:
     latexmk -lualatex -silent -outdir="$tmp/kpitable" "{{ROOT}}/tests/tex/kpitable.tex" >/dev/null 2>&1 \
       || { grep -m5 -A3 '^!' "$tmp/kpitable/kpitable.log"; echo "kpitable: збірка впала"; exit 1; }
     if command -v pdftotext >/dev/null; then
-      pdftotext "$tmp/kpitable/kpitable.pdf" - | grep -q "Продовження таблиці 1.1" \
+      # grep -q quits on the first match; under pipefail the writer's SIGPIPE would fail the test.
+      grep -q "Продовження таблиці 1.1" <<<"$(pdftotext "$tmp/kpitable/kpitable.pdf" -)" \
         || { echo "kpitable: немає «Продовження таблиці 1.1» на другій сторінці"; exit 1; }
       echo "kpitable: продовження на наступній сторінці є"
     fi
@@ -90,10 +91,11 @@ test:
     if command -v pdftotext >/dev/null; then
       d="$tmp/decl/declaration.pdf"
       [ "$(pdfinfo "$d" | awk '/^Pages:/{print $2}')" = 2 ] || { echo "declaration: декларація не вмістилася на одну сторінку"; exit 1; }
-      ! pdftotext -f 1 -l 1 "$d" - | grep -q "Засвідчую" || { echo "declaration: на титулі лишилося «Засвідчую»"; exit 1; }
-      pdftotext -f 2 -l 2 "$d" - | grep -q "Декларація про дотримання академічної доброчесності" \
-        || { echo "declaration: немає сторінки декларації"; exit 1; }
-      pdftotext -f 2 -l 2 "$d" - | grep -q "дотримувалась" || { echo "declaration: форма за статтю (gender = f)"; exit 1; }
+      p1=$(pdftotext -f 1 -l 1 "$d" -); p2=$(pdftotext -f 2 -l 2 "$d" -)
+      ! grep -q "Засвідчую" <<<"$p1" || { echo "declaration: на титулі лишилося «Засвідчую»"; exit 1; }
+      grep -q "Декларація про дотримання академічної доброчесності" <<<"$p2" \
+        || { echo "declaration: немає сторінки декларації"; echo "$p2" | head -5; exit 1; }
+      grep -q "дотримувалась" <<<"$p2" || { echo "declaration: форма за статтю (gender = f)"; exit 1; }
       echo "declaration: титул без «Засвідчую», декларація на одній сторінці"
     fi
     mkdir -p "$tmp/fn"
