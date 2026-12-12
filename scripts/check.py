@@ -90,13 +90,19 @@ def cited_keys(text):
             pos, groups = arg.end(), groups + 1
             if not m.group(1):
                 break
+
+
 UK_ALPHABET = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"
 
 
 def sort_key(text):
     """ДСТУ 8302 alphabetical order: Cyrillic by the Ukrainian alphabet first, then Latin."""
     text = re.sub(r"\\[A-Za-z]+\*?|[{}~]", " ", text).strip().lower()
-    return [(0, UK_ALPHABET.index(c)) if c in UK_ALPHABET else (1, ord(c)) for c in text if c.isalnum()]
+    return [
+        (0, UK_ALPHABET.index(c)) if c in UK_ALPHABET else (1, ord(c))
+        for c in text
+        if c.isalnum()
+    ]
 
 
 def bib_entries(rows, doc):
@@ -115,7 +121,11 @@ def bib_entries(rows, doc):
         try:
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
-            report(ERR, bib.name, "файл джерел не в UTF-8: збережіть його як UTF-8 (biber читатиме кракозябри)")
+            report(
+                ERR,
+                bib.name,
+                "файл джерел не в UTF-8: збережіть його як UTF-8 (biber читатиме кракозябри)",
+            )
             text = raw.decode("utf-8", errors="replace")
         for n, line in enumerate(text.splitlines(), 1):
             if re.search(r"\\todo\{", line):
@@ -128,8 +138,16 @@ def bib_entries(rows, doc):
 
 def check_bibliography(rows, root, doc=None):
     preamble = "".join(r[2] for r in rows)
-    biblatex = bool(re.search(r"bibliography\s*=\s*biblatex|\\usepackage(?:\[[^\]]*\])?\{biblatex\}", preamble))
-    order_rule = (re.search(r"sources\s*=\s*(alphabetical|chronological)", preamble) or [None, "citation"])[1]
+    biblatex = bool(
+        re.search(
+            r"bibliography\s*=\s*biblatex|\\usepackage(?:\[[^\]]*\])?\{biblatex\}",
+            preamble,
+        )
+    )
+    order_rule = (
+        re.search(r"sources\s*=\s*(alphabetical|chronological)", preamble)
+        or [None, "citation"]
+    )[1]
     cites, bib = [], []
     in_bib = False
     for row in rows:
@@ -150,12 +168,24 @@ def check_bibliography(rows, root, doc=None):
     if biblatex and doc is not None:
         names, keys = bib_entries(rows, doc)
         if not names:
-            report(ERR, str(doc.relative_to(root)), "bibliography=biblatex без файлу джерел: додайте bib-resource=sources.bib")
+            report(
+                ERR,
+                str(doc.relative_to(root)),
+                "bibliography=biblatex без файлу джерел: додайте bib-resource=sources.bib",
+            )
         elif not keys:
-            report(ERR, str(doc.relative_to(root)), f"не знайдено або порожній файл джерел: {', '.join(names)}")
+            report(
+                ERR,
+                str(doc.relative_to(root)),
+                f"не знайдено або порожній файл джерел: {', '.join(names)}",
+            )
         for key, row in cites:
             if key != "*" and keys and key not in keys:
-                report(ERR, loc(row, root), f"\\cite{{{key}}} немає у файлі джерел ({', '.join(names)})")
+                report(
+                    ERR,
+                    loc(row, root),
+                    f"\\cite{{{key}}} немає у файлі джерел ({', '.join(names)})",
+                )
         return
     if not bib:
         return
@@ -181,11 +211,17 @@ def check_bibliography(rows, root, doc=None):
             keyf = lambda e: sort_key(e[2])
             what = "за алфавітом"
         else:
-            keyf = lambda e: int((re.search(r"(?<![:\d])\b(1[89]\d\d|20\d\d)\b", e[2]) or [0, 9999])[1])
+            keyf = lambda e: int(
+                (re.search(r"(?<![:\d])\b(1[89]\d\d|20\d\d)\b", e[2]) or [0, 9999])[1]
+            )
             what = "за роком видання"
         for (a, row, rest), (b, _, _) in zip(listed, sorted(listed, key=keyf)):
             if a != b:
-                report(ERR, loc(row, root), f"джерела не {what} (\\kpisetup{{sources={order_rule}}}): на цьому місці мало б стояти «{b}»")
+                report(
+                    ERR,
+                    loc(row, root),
+                    f"джерела не {what} (\\kpisetup{{sources={order_rule}}}): на цьому місці мало б стояти «{b}»",
+                )
                 break
         return
     order = [k for k in bib_keys if k in cite_keys]
@@ -210,7 +246,11 @@ KINDS = {
     "kpitable": "table",
     **{e: "equation" for e in ("equation", "align", "gather", "multline", "eqnarray")},
 }
-WORDS = {"figure": ("рисунок", "рисунка"), "table": ("таблицю", "таблиці"), "equation": ("формулу", "формули")}
+WORDS = {
+    "figure": ("рисунок", "рисунка"),
+    "table": ("таблицю", "таблиці"),
+    "equation": ("формулу", "формули"),
+}
 
 
 def check_refs(rows, root):
@@ -235,7 +275,14 @@ def check_refs(rows, root):
             if kind is None and m.group(1).startswith(("fig:", "tab:")):
                 kind = "figure" if m.group(1).startswith("fig:") else "table"
             if kind:
-                labels.append((m.group(1), row, kind if not in_appendix else f"{kind}-appendix", offset + pos))
+                labels.append(
+                    (
+                        m.group(1),
+                        row,
+                        kind if not in_appendix else f"{kind}-appendix",
+                        offset + pos,
+                    )
+                )
         offset += len(text) + 1
     body = "\n".join(r[2] for r in rows)
     first = {}  # key -> offset of its first reference
@@ -254,16 +301,26 @@ def check_refs(rows, root):
         if key in first:
             continue
         if kind == "equation":
-            report(WARN, loc(row, root),
-                   f"на формулу «{key}» немає посилання — нумерують лише ті, на які посилаються (equation*)")
+            report(
+                WARN,
+                loc(row, root),
+                f"на формулу «{key}» немає посилання — нумерують лише ті, на які посилаються (equation*)",
+            )
         else:
-            report(ERR, loc(row, root), f"на {WORDS[kind][0]} «{key}» немає посилання в тексті")
+            report(
+                ERR,
+                loc(row, root),
+                f"на {WORDS[kind][0]} «{key}» немає посилання в тексті",
+            )
     for kind in ("figure", "table"):
         seen = [(k, r) for k, r, kd, _ in labels if kd == kind and k in first]
         for (a, _), (b, row) in zip(seen, seen[1:]):
             if first[b] < first[a]:
-                report(WARN, loc(row, root),
-                       f"{WORDS[kind][0]} «{b}» згадано раніше за попередню «{a}» — нумерація має йти за першою згадкою")
+                report(
+                    WARN,
+                    loc(row, root),
+                    f"{WORDS[kind][0]} «{b}» згадано раніше за попередню «{a}» — нумерація має йти за першою згадкою",
+                )
                 break
 
 
@@ -311,15 +368,41 @@ def check_text(rows, root, is_note):
             report(
                 WARN, loc(row, root), "довге тире: потрібне коротке «–» (`--` у LaTeX)"
             )
-        if re.search(r"(?:[+=<>-]|\\cdot|\\times)\s*\\ldots|\\ldots\s*(?:[+=<>-]|\\cdot|\\times)", text):
-            report(WARN, loc(row, root), "\\ldots між знаками операцій: потрібне \\cdots (a_1 + \\cdots + a_n)")
+        if re.search(
+            r"(?:[+=<>-]|\\cdot|\\times)\s*\\ldots|\\ldots\s*(?:[+=<>-]|\\cdot|\\times)",
+            text,
+        ):
+            report(
+                WARN,
+                loc(row, root),
+                "\\ldots між знаками операцій: потрібне \\cdots (a_1 + \\cdots + a_n)",
+            )
         if re.search(r"\((?:\s*|[^()]*(?:формул\w*|див\.)[^()]*)\\eqref\{", text):
-            report(WARN, loc(row, root), "посилання на формулу в дужках дає «((2.8))»: «за формулою (2.8)» без зовнішніх дужок")
-        elif not math_line and re.search(r"\([^()]*\([^()]*\)(?:[^()]|\([^()]*\))*\)", re.sub(r"\$([^$]*)\$", r"\1", text)):
-            report(WARN, loc(row, root), "дужки в дужках: перефразуйте або замініть зовнішні дужки комами чи тире")
+            report(
+                WARN,
+                loc(row, root),
+                "посилання на формулу в дужках дає «((2.8))»: «за формулою (2.8)» без зовнішніх дужок",
+            )
+        elif not math_line and re.search(
+            r"\([^()]*\([^()]*\)(?:[^()]|\([^()]*\))*\)",
+            re.sub(r"\$([^$]*)\$", r"\1", text),
+        ):
+            report(
+                WARN,
+                loc(row, root),
+                "дужки в дужках: перефразуйте або замініть зовнішні дужки комами чи тире",
+            )
         if re.search(r"[^\s~(\[{]\s+\\(?:ref|eqref)\{", text):
-            report(WARN, loc(row, root), "перед \\ref — звичайний пробіл: номер може перенестися на новий рядок (рисунок~\\ref{...})")
-        if not in_bib and row[0].name != "meta.tex" and not re.match(r"\s*(?:\\kpiset|[a-z-]+\s*=)", text):
+            report(
+                WARN,
+                loc(row, root),
+                "перед \\ref — звичайний пробіл: номер може перенестися на новий рядок (рисунок~\\ref{...})",
+            )
+        if (
+            not in_bib
+            and row[0].name != "meta.tex"
+            and not re.match(r"\s*(?:\\kpiset|[a-z-]+\s*=)", text)
+        ):
             plain = re.sub(
                 r"\\(?:url|path|href|ref|label|cite|includegraphics|input|lstinputlisting|codeinput|texttt|codefile|kpiCode)\*?(\[[^\]]*\])?\{[^}]*\}",
                 " ",
@@ -356,12 +439,22 @@ def check_text(rows, root, is_note):
 
 def numbers(plain, row, root):
     """ДСТУ 3008: four-digit numbers are written solid, from five digits in groups of three."""
-    for m in re.finditer(r"(?<![\d.,\w])([1-9])(?:\s|~|\\,)(\d{3})(?![\d]|(?:\s|~|\\,)\d{3})", plain):
-        report(WARN, loc(row, root), f"«{m.group(0)}» — чотирицифрове число пишуть без пробілу: {m.group(1)}{m.group(2)}")
+    for m in re.finditer(
+        r"(?<![\d.,\w])([1-9])(?:\s|~|\\,)(\d{3})(?![\d]|(?:\s|~|\\,)\d{3})", plain
+    ):
+        report(
+            WARN,
+            loc(row, root),
+            f"«{m.group(0)}» — чотирицифрове число пишуть без пробілу: {m.group(1)}{m.group(2)}",
+        )
     for m in re.finditer(r"(?<![\d.,\w\-])([1-9]\d{4,})(?![\d\w])", plain):
         n = m.group(1)
         grouped = f"{int(n):,}".replace(",", "~")
-        report(WARN, loc(row, root), f"«{n}» — від п'яти цифр розряди відділяють пробілом: {grouped}")
+        report(
+            WARN,
+            loc(row, root),
+            f"«{n}» — від п'яти цифр розряди відділяють пробілом: {grouped}",
+        )
 
 
 def check_log(doc, root):
@@ -397,7 +490,11 @@ def check_log(doc, root):
         for line in blg.read_text(encoding="utf-8", errors="replace").splitlines():
             m = re.search(r"\]\s+\S+>\s+(WARN|ERROR) - (.+)", line)
             if m:
-                report(ERR if m.group(1) == "ERROR" else WARN, str(blg.relative_to(root)), f"biber: {m.group(2).strip()}")
+                report(
+                    ERR if m.group(1) == "ERROR" else WARN,
+                    str(blg.relative_to(root)),
+                    f"biber: {m.group(2).strip()}",
+                )
     if "Rerun to get" in text or "Label(s) may have changed" in text:
         report(
             WARN,
@@ -429,11 +526,16 @@ def check_annotations(root):
     if not pages:
         return
     pages = [p for p in pages if p.strip()]
-    if len(pages) != 6:
+    declaration = any(
+        "Декларація про дотримання академічної доброчесності" in p for p in pages
+    )
+    expected = 7 if declaration else 6
+    if len(pages) != expected:
+        parts = "титул 1, декларація 1" if declaration else "титул 1"
         report(
             WARN,
             "title/build/title.pdf",
-            f"сторінок: {len(pages)}, очікується 6 (титул 1, завдання 2, анотації 2, відомість 1) — "
+            f"сторінок: {len(pages)}, очікується {expected} ({parts}, завдання 2, анотації 2, відомість 1) — "
             "скоротіть пункти завдання, щоб воно вмістилося на одному аркуші з двох боків",
         )
     for page in pages:
@@ -479,11 +581,17 @@ def volume_limits(doc):
     """`% check: chapter-pages=3-15, intro-pages=1-4` anywhere in the document's main .tex."""
     limits = {}
     if doc.stem == "explanatory-note":
-        limits = {"intro-pages": (0, 4), "main-pages": (60, 70), "chapter1-share": (0, 30)}
+        limits = {
+            "intro-pages": (0, 4),
+            "main-pages": (60, 70),
+            "chapter1-share": (0, 30),
+        }
     for line in doc.read_text(encoding="utf-8").splitlines():
         m = re.match(r"\s*%\s*check:\s*(.+)", line)
         if m:
-            for k, lo, hi in re.findall(r"([\w-]+)\s*=\s*(\d+)(?:\s*-\s*(\d+))?", m.group(1)):
+            for k, lo, hi in re.findall(
+                r"([\w-]+)\s*=\s*(\d+)(?:\s*-\s*(\d+))?", m.group(1)
+            ):
                 limits[k] = (int(lo), int(hi)) if hi else (0, int(lo))
     return limits
 
@@ -507,7 +615,10 @@ def check_volume(doc, root, limits):
     intro = first(r"^\s*ВСТУП\s*$", toc_end + 1)
     starts = []
     while True:
-        i = first(CHAPTER.format(n=len(starts) + 1), (starts[-1] if starts else (intro or toc_end)) + 1)
+        i = first(
+            CHAPTER.format(n=len(starts) + 1),
+            (starts[-1] if starts else (intro or toc_end)) + 1,
+        )
         if i is None:
             break
         starts.append(i)
@@ -527,7 +638,11 @@ def check_volume(doc, root, limits):
     for n, (a, b) in enumerate(zip(starts, [*starts[1:], concl]), 1):
         out_of("chapter-pages", b - a, f"розділ {n}, сторінок")
     if len(starts) > 1 and main_pages:
-        out_of("chapter1-share", 100 * (starts[1] - starts[0]) // main_pages, "розділ 1, % основної частини")
+        out_of(
+            "chapter1-share",
+            100 * (starts[1] - starts[0]) // main_pages,
+            "розділ 1, % основної частини",
+        )
 
 
 NUM = r"([А-ЯA-Z]?\d*\.?\d+|[А-ЯA-Z]\.\d+)"
@@ -558,7 +673,10 @@ def check_placement(doc, root):
         text = re.sub(r"-\n\s*", "", text)
         text = re.sub(r"\s+", " ", text)
         item = rf"{NUM}(?:\s*[–-]\s*{NUM})?"
-        for m in re.finditer(rf"(?i)(?<!\w)(рис(?:ун\w*|\.)|табл(?:иц\w*|\.))\s*({item}(?:\s*(?:,|і|й|та)\s*{item})*)", text):
+        for m in re.finditer(
+            rf"(?i)(?<!\w)(рис(?:ун\w*|\.)|табл(?:иц\w*|\.))\s*({item}(?:\s*(?:,|і|й|та)\s*{item})*)",
+            text,
+        ):
             kind = "Р" if m.group(1).lower().startswith("рис") else "Т"
             for one in re.finditer(item, m.group(2)):
                 for num in expand_range(one.group(1), one.group(2)):
@@ -569,9 +687,17 @@ def check_placement(doc, root):
             continue
         name = ("Рисунок" if kind == "Р" else "Таблиця") + f" {num}"
         if c > m + 1:
-            report(WARN, where, f"{name} — на с. {c + 1}, а вперше згадана на с. {m + 1}: має стояти на тій самій або наступній сторінці")
+            report(
+                WARN,
+                where,
+                f"{name} — на с. {c + 1}, а вперше згадана на с. {m + 1}: має стояти на тій самій або наступній сторінці",
+            )
         elif c < m:
-            report(WARN, where, f"{name} — на с. {c + 1}, раніше за першу згадку (с. {m + 1})")
+            report(
+                WARN,
+                where,
+                f"{name} — на с. {c + 1}, раніше за першу згадку (с. {m + 1})",
+            )
 
 
 HEADING = r"^\s*(?:\d+\s+)?[А-ЯІЇЄҐA-Z][А-ЯІЇЄҐA-Z0-9’'«»,:()\- –]{4,}\s*$"
@@ -585,7 +711,11 @@ def check_short_pages(doc, root):
     where = str(doc_pdf(doc).relative_to(root))
 
     def lines(page):
-        return [s for s in page.splitlines() if s.strip() and not re.fullmatch(r"\s*\d+\s*", s)]
+        return [
+            s
+            for s in page.splitlines()
+            if s.strip() and not re.fullmatch(r"\s*\d+\s*", s)
+        ]
 
     for i in range(1, len(pages) - 1):
         body, nxt = lines(pages[i]), lines(pages[i + 1])
@@ -594,9 +724,16 @@ def check_short_pages(doc, root):
             and not re.match(HEADING, body[0])
             and nxt
             and re.match(HEADING, nxt[0])
-            and not any(re.match(r"\s*(Рисунок|Таблиця)\s", s) or re.search(r"(?:\. ?){4}", s) for s in body)
+            and not any(
+                re.match(r"\s*(Рисунок|Таблиця)\s", s) or re.search(r"(?:\. ?){4}", s)
+                for s in body
+            )
         ):
-            report(WARN, where, f"с. {i + 1}: перед новим розділом лише {len(body)} ряд. тексту — скоротіть розділ на кілька рядків, і він стане на сторінку коротшим")
+            report(
+                WARN,
+                where,
+                f"с. {i + 1}: перед новим розділом лише {len(body)} ряд. тексту — скоротіть розділ на кілька рядків, і він стане на сторінку коротшим",
+            )
 
 
 def stats(root):
@@ -668,14 +805,24 @@ def check_sources(rows, root, doc):
     for key, row, entry in items:
         where = loc(row, root)
         if re.search(r"Електронний ресурс|Режим доступу", entry, re.I):
-            report(WARN, where, f"«{key}»: «[Електронний ресурс]» і «Режим доступу» — з ГОСТ 7.1; за ДСТУ 8302 — «URL: … (дата звернення: …)»")
+            report(
+                WARN,
+                where,
+                f"«{key}»: «[Електронний ресурс]» і «Режим доступу» — з ГОСТ 7.1; за ДСТУ 8302 — «URL: … (дата звернення: …)»",
+            )
         if re.search(r"\\url\{|https?://", entry):
             if "дата звернення" not in entry and "DOI" not in entry:
                 report(WARN, where, f"«{key}»: URL без «(дата звернення: ДД.ММ.РРРР)»")
-            if re.search(r"\\url\{", entry) and not re.search(r"(URL|DOI)\s*:[\s~]*\\url\{", entry):
+            if re.search(r"\\url\{", entry) and not re.search(
+                r"(URL|DOI)\s*:[\s~]*\\url\{", entry
+            ):
                 report(WARN, where, f"«{key}»: перед посиланням — «URL: »")
         plain = re.sub(r"\\url\{[^}]*\}|https?://\S+|дата звернення[^)]*", "", entry)
-        if not re.search(YEAR, plain) and not re.search(r"б\.\s*р\.", plain) and not re.search(r"\\url\{|https?://", entry):
+        if (
+            not re.search(YEAR, plain)
+            and not re.search(r"б\.\s*р\.", plain)
+            and not re.search(r"\\url\{|https?://", entry)
+        ):
             report(WARN, where, f"«{key}»: немає року видання")
     if doc is None:
         return
@@ -688,14 +835,28 @@ def check_sources(rows, root, doc):
         for kind, key, f, line in bib_records(text):
             where = f"{bib.relative_to(root)}:{line}"
             if "url" in f and "doi" not in f and "urldate" not in f:
-                report(WARN, where, f"«{key}»: url без urldate — у списку не буде «(дата звернення: …)»")
-            if re.search(r"Електронний ресурс|Режим доступу", " ".join(f.values()), re.I):
-                report(WARN, where, f"«{key}»: «[Електронний ресурс]» / «Режим доступу» не потрібні — стиль сам друкує «URL: …»")
-            if kind not in ("online", "software", "dataset", "www", "patent") and not ("date" in f or "year" in f):
+                report(
+                    WARN,
+                    where,
+                    f"«{key}»: url без urldate — у списку не буде «(дата звернення: …)»",
+                )
+            if re.search(
+                r"Електронний ресурс|Режим доступу", " ".join(f.values()), re.I
+            ):
+                report(
+                    WARN,
+                    where,
+                    f"«{key}»: «[Електронний ресурс]» / «Режим доступу» не потрібні — стиль сам друкує «URL: …»",
+                )
+            if kind not in ("online", "software", "dataset", "www", "patent") and not (
+                "date" in f or "year" in f
+            ):
                 report(WARN, where, f"«{key}»: немає date (року видання)")
 
 
-HEADING_CMDS = r"\\(?:section|subsection|subsubsection|structural|chapter)\*?(?:\[[^\]]*\])?\{"
+HEADING_CMDS = (
+    r"\\(?:section|subsection|subsubsection|structural|chapter)\*?(?:\[[^\]]*\])?\{"
+)
 
 
 def balanced(text, start):
@@ -713,13 +874,23 @@ ABBR_END = r"(?:\bт\.\s?[дп]|\bін|\bст|\bрр?|\bс|\bім|\betc|\bal)\.\
 def check_headings(rows, root):
     for n, row in enumerate(rows):
         for m in re.finditer(HEADING_CMDS, row[2]):
-            title = balanced(" ".join([row[2]] + [r[2] for r in rows[n + 1 : n + 4]]), m.end())
+            title = balanced(
+                " ".join([row[2]] + [r[2] for r in rows[n + 1 : n + 4]]), m.end()
+            )
             if not title:
                 continue
             title = re.sub(r"\s+", " ", title).strip()
             if re.search(r"(?<!\.)\.$", title) and not re.search(ABBR_END, title):
-                clause = "Д 7.1.20, М §6.1" if m.group(0).startswith(("\\section", "\\structural", "\\chapter")) else "Д 7.1.21, М §6.2"
-                report(ERR, loc(row, root), f"заголовок «{title}» з крапкою в кінці ({clause})")
+                clause = (
+                    "Д 7.1.20, М §6.1"
+                    if m.group(0).startswith(("\\section", "\\structural", "\\chapter"))
+                    else "Д 7.1.21, М §6.2"
+                )
+                report(
+                    ERR,
+                    loc(row, root),
+                    f"заголовок «{title}» з крапкою в кінці ({clause})",
+                )
 
 
 def check_abbreviations(rows, root):
@@ -731,24 +902,39 @@ def check_abbreviations(rows, root):
         if re.search(r"\\structural\{\s*ПЕРЕЛІК УМОВНИХ ПОЗНАЧЕНЬ", text):
             active = True
             continue
-        if active and re.search(r"\\end\{(?:longtable|tabular\*?|kpitable)\}|\\structural\{", text):
+        if active and re.search(
+            r"\\end\{(?:longtable|tabular\*?|kpitable)\}|\\structural\{", text
+        ):
             break
         if active:
             m = re.match(r"\s*(?:\\hline\s*)*([^&]+?)\s*&", text)
-            if m and not re.search(r"Скорочення|Позначення|Значення|Розшифрування|Термін", m.group(1)):
+            if m and not re.search(
+                r"Скорочення|Позначення|Значення|Розшифрування|Термін", m.group(1)
+            ):
                 entries.append((m.group(1), row))
 
     def script(t):
         if "$" in t or "\\" in t or len(re.sub(r"\W", "", t)) == 1:
             return "other"
         c = next((c for c in t.lower() if c.isalpha()), "")
-        return "cyr" if c in UK_ALPHABET else "lat" if c.isascii() and c.isalpha() else "other"
+        return (
+            "cyr"
+            if c in UK_ALPHABET
+            else "lat"
+            if c.isascii() and c.isalpha()
+            else "other"
+        )
+
     run = []
     for item in entries + [(None, None)]:
         if item[0] is None or (run and script(item[0]) != script(run[-1][0])):
             for (a, _), (b, rb) in zip(run, run[1:]):
                 if script(a) != "other" and sort_key(b) < sort_key(a):
-                    report(WARN, loc(rb, root), f"перелік скорочень: «{b}» має стояти перед «{a}» (за алфавітом)")
+                    report(
+                        WARN,
+                        loc(rb, root),
+                        f"перелік скорочень: «{b}» має стояти перед «{a}» (за алфавітом)",
+                    )
                     break
             run = []
         if item[0] is not None:
@@ -772,14 +958,18 @@ def check_listings(rows, root, doc):
         if start is not None:
             if re.search(r"\\end\{(?:Verbatim|lstlisting|minted|verbatim)\}", text):
                 if count > LISTING_LINES:
-                    report(WARN, loc(start, root), f"лістинг на {count} рядків довший за сторінку — у ПЗ до 1 с., повний код — у «Текст програми»")
+                    report(
+                        WARN,
+                        loc(start, root),
+                        f"лістинг на {count} рядків довший за сторінку — у ПЗ до 1 с., повний код — у «Текст програми»",
+                    )
                 start = None
             else:
                 count += 1
             continue
         for m in re.finditer(r"\\codeinput(?:\[([^\]]*)\])?\{([^}]+)\}", text):
             opts, name = m.group(1) or "", m.group(2)
-            path = (row[0].parent / name)
+            path = row[0].parent / name
             if not path.exists():
                 path = doc.parent / name
             if not path.exists():
@@ -787,18 +977,36 @@ def check_listings(rows, root, doc):
             n = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
             first = re.search(r"firstline\s*=\s*(\d+)", opts)
             last = re.search(r"lastline\s*=\s*(\d+)", opts)
-            n = (int(last.group(1)) if last else n) - (int(first.group(1)) - 1 if first else 0)
+            n = (int(last.group(1)) if last else n) - (
+                int(first.group(1)) - 1 if first else 0
+            )
             if n > LISTING_LINES:
-                report(WARN, loc(row, root), f"\\codeinput{{{name}}}: {n} рядків — у ПЗ лістинги до 1 с., повний код — у «Текст програми»")
+                report(
+                    WARN,
+                    loc(row, root),
+                    f"\\codeinput{{{name}}}: {n} рядків — у ПЗ лістинги до 1 с., повний код — у «Текст програми»",
+                )
 
 
 def check_unresolved(doc, root):
     pages = pdf_pages_text(doc_pdf(doc))
     if not pages or doc.stem in ("title", "source-code"):
         return
-    bad = [i + 1 for i, p in enumerate(pages) if re.search(r"(?:рисун\w*|таблиц\w*|формул\w*|розділ\w*|пункт\w*|додат\w*|лістинг\w*|алгоритм\w*|с\.|[(\[~])\s*\?\?|\[\?\]", p, re.I)]
+    bad = [
+        i + 1
+        for i, p in enumerate(pages)
+        if re.search(
+            r"(?:рисун\w*|таблиц\w*|формул\w*|розділ\w*|пункт\w*|додат\w*|лістинг\w*|алгоритм\w*|с\.|[(\[~])\s*\?\?|\[\?\]",
+            p,
+            re.I,
+        )
+    ]
     if bad:
-        report(WARN, str(doc_pdf(doc).relative_to(root)), f"«??» у PDF, с. {', '.join(map(str, bad[:10]))}: нерозв'язане посилання (або «??» у тексті — тоді пропустіть)")
+        report(
+            WARN,
+            str(doc_pdf(doc).relative_to(root)),
+            f"«??» у PDF, с. {', '.join(map(str, bad[:10]))}: нерозв'язане посилання (або «??» у тексті — тоді пропустіть)",
+        )
 
 
 def check_footnotes(doc, root):
@@ -807,13 +1015,27 @@ def check_footnotes(doc, root):
         aux = doc.with_suffix(".aux")
     if not aux.exists():
         return
-    pages = re.findall(r"\\kpi@footnote\{([^}]*)\}", aux.read_text(encoding="utf-8", errors="replace"))
+    pages = re.findall(
+        r"\\kpi@footnote\{([^}]*)\}", aux.read_text(encoding="utf-8", errors="replace")
+    )
     for page in dict.fromkeys(pages):
         if pages.count(page) > 4:
-            report(WARN, str(doc_pdf(doc).relative_to(root)), f"с. {page} PDF: виносок {pages.count(page)}, не більше 4 на сторінці (Д 7.8)")
+            report(
+                WARN,
+                str(doc_pdf(doc).relative_to(root)),
+                f"с. {page} PDF: виносок {pages.count(page)}, не більше 4 на сторінці (Д 7.8)",
+            )
 
 
-DIPLOMA_DOCS = ["title", "specification", "explanatory-note", "source-code", "test-plan", "user-manual", "graphics"]
+DIPLOMA_DOCS = [
+    "title",
+    "specification",
+    "explanatory-note",
+    "source-code",
+    "test-plan",
+    "user-manual",
+    "graphics",
+]
 SCHEMES = {"ССВ", "ССС", "ССД", "ССК", "ССМ", "СБД", "КЕ", "КЗ"}
 PROGRAM = "Інженерія програмного забезпечення інформаційних систем"
 
@@ -825,42 +1047,88 @@ def check_diploma(root):
         return
     for name in DIPLOMA_DOCS:
         if not (root / name / f"{name}.tex").exists():
-            report(ERR, name, f"немає документа {name}/{name}.tex — склад диплома (М §4)")
+            report(
+                ERR, name, f"немає документа {name}/{name}.tex — склад диплома (М §4)"
+            )
     graphics = root / "graphics" / "graphics.tex"
     if graphics.exists():
         rows = load(graphics)
-        sheets = [(m.group(1).strip(), row) for row in rows
-                  for m in re.finditer(r"\\(?:graphicsSheet|diagramPage)\{([^}]*)\}", row[2])]
+        sheets = [
+            (m.group(1).strip(), row)
+            for row in rows
+            for m in re.finditer(r"\\(?:graphicsSheet|diagramPage)\{([^}]*)\}", row[2])
+        ]
         if len(sheets) < 3:
-            report(ERR, str(graphics.relative_to(root)), f"аркушів графічного матеріалу {len(sheets)}, потрібно не менше 3 (М §4)")
+            report(
+                ERR,
+                str(graphics.relative_to(root)),
+                f"аркушів графічного матеріалу {len(sheets)}, потрібно не менше 3 (М §4)",
+            )
         for code, row in sheets:
             if code not in SCHEMES:
-                report(WARN, loc(row, root), f"код схеми «{code}» не з переліку М §5.4 ({', '.join(sorted(SCHEMES))}); плакати — за погодженням")
+                report(
+                    WARN,
+                    loc(row, root),
+                    f"код схеми «{code}» не з переліку М §5.4 ({', '.join(sorted(SCHEMES))}); плакати — за погодженням",
+                )
     note = root / "explanatory-note" / "explanatory-note.tex"
     if note.exists():
         text = "".join(r[2] for r in load(note))
-        m = re.search(r"\\appendixpdf\{[^}]*(?:подібност|Unicheck|плагіат)[^}]*\}\{([^}]+)\}", text, re.I)
-        if not m and not re.search(r"\\appendix\{[^}]*(?:подібност|Unicheck|плагіат)", text, re.I):
-            report(WARN, str(note.relative_to(root)), "немає додатка зі звітом подібності (Unicheck) — \\appendixpdf{Звіт подібності}{...}")
+        m = re.search(
+            r"\\appendixpdf\{[^}]*(?:подібност|Unicheck|плагіат)[^}]*\}\{([^}]+)\}",
+            text,
+            re.I,
+        )
+        if not m and not re.search(
+            r"\\appendix\{[^}]*(?:подібност|Unicheck|плагіат)", text, re.I
+        ):
+            report(
+                WARN,
+                str(note.relative_to(root)),
+                "немає додатка зі звітом подібності (Unicheck) — \\appendixpdf{Звіт подібності}{...}",
+            )
         elif m and not (note.parent / m.group(1)).exists():
-            report(WARN, str(note.relative_to(root)), f"звіт подібності: немає файлу {m.group(1)}")
+            report(
+                WARN,
+                str(note.relative_to(root)),
+                f"звіт подібності: немає файлу {m.group(1)}",
+            )
     rows = load(meta)
     text = "\n".join(r[2] for r in rows)
     m = re.search(r"^\s*program\s*=\s*\{([^}]*)\}", text, re.M)
     if m and re.sub(r"[~\s]+", " ", m.group(1)).strip() != PROGRAM:
-        report(WARN, "meta.tex", f"освітня програма «{m.group(1)}» — для 4 курсу ІПІ «{PROGRAM}» (чекліст)")
+        report(
+            WARN,
+            "meta.tex",
+            f"освітня програма «{m.group(1)}» — для 4 курсу ІПІ «{PROGRAM}» (чекліст)",
+        )
     blank = []
     for row in rows:
         km = re.match(r"\s*([\w-]+(?:stamp|short))\s*=\s*\{(.*)\}\s*,?\s*$", row[2])
-        if km and (not km.group(2).strip() or re.search(r"Прізвище|ПРІЗВИЩЕ|\\todo", km.group(2))):
+        if km and (
+            not km.group(2).strip()
+            or re.search(r"Прізвище|ПРІЗВИЩЕ|\\todo", km.group(2))
+        ):
             blank.append((km.group(1), row))
     if blank:
-        report(WARN, loc(blank[0][1], root), f"не заповнено {', '.join(k for k, _ in blank)} — прізвища в штампах і підписах перевіряє нормоконтроль")
+        report(
+            WARN,
+            loc(blank[0][1], root),
+            f"не заповнено {', '.join(k for k, _ in blank)} — прізвища в штампах і підписах перевіряє нормоконтроль",
+        )
     cal = re.search(r"\\kpiCalendarRows\}?\s*\{(.*?)\n\s*\}", text, re.S)
     if cal:
-        empty = [r for r in re.split(r"\\\\", cal.group(1)) if "&" in r and not any(c.strip() for c in r.split("&")[2:])]
+        empty = [
+            r
+            for r in re.split(r"\\\\", cal.group(1))
+            if "&" in r and not any(c.strip() for c in r.split("&")[2:])
+        ]
         if empty:
-            report(WARN, "meta.tex", f"календарний план: без термінів {len(empty)} рядк. (\\kpiCalendarRows)")
+            report(
+                WARN,
+                "meta.tex",
+                f"календарний план: без термінів {len(empty)} рядк. (\\kpiCalendarRows)",
+            )
 
 
 def main(argv):
@@ -904,9 +1172,16 @@ def main(argv):
                 "не підключає \\input{../meta.tex} — шифри й імена можуть розійтися",
             )
         for row in rows:
-            m = re.search(r"\\(?:(?:re|provide)?newcommand\*?\s*\{?|def\s*)(\\[A-Za-z]+\d\w*)", row[2])
+            m = re.search(
+                r"\\(?:(?:re|provide)?newcommand\*?\s*\{?|def\s*)(\\[A-Za-z]+\d\w*)",
+                row[2],
+            )
             if m:
-                report(ERR, loc(row, root), f"«{m.group(1)}»: у імені макросу лише літери, LaTeX прочитає цифри як текст після нього (Missing \\begin{{document}})")
+                report(
+                    ERR,
+                    loc(row, root),
+                    f"«{m.group(1)}»: у імені макросу лише літери, LaTeX прочитає цифри як текст після нього (Missing \\begin{{document}})",
+                )
             if row[0].name != "meta.tex" and re.search(r"КПІ\.[А-ЯІ]{2}-\d", row[2]):
                 report(
                     WARN,
