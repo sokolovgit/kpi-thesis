@@ -240,6 +240,11 @@ just check                          # перевірки нормоконтро�
 відкрийте issue або PR. Як збирати й тестувати — у [CONTRIBUTING](.github/CONTRIBUTING.md);
 у проєкті діє [кодекс поведінки](.github/CODE_OF_CONDUCT.md).
 
+## Про проєкт писали
+
+- dev.ua, 16.11.2026: [Студент КПІ створив LaTeX-шаблон для дипломів і курсових із лінтером нормоконтролю та плагіном для Claude Code](https://dev.ua/news/student-kpi-stvoryv-latex-shablon-dlia-dyplomiv-i-kursovykh-1794827734)
+- КПІ ім. Ігоря Сікорського, 20.11.2026: [допис у Telegram](https://t.me/kpiua/10200)
+
 ## Автори
 
 - Олександр Соколов ([@sokolovgit](https://github.com/sokolovgit))
